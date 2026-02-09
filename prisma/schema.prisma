@@ -1,0 +1,290 @@
+// AfwaBench - AAEA Benchmarking Platform Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  INACTIVE
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+  CANCELLED
+}
+
+enum OperatorStatus {
+  ACTIVE
+  PENDING
+  INACTIVE
+}
+
+enum KPIType {
+  CALCULATED
+  DIRECT
+}
+
+enum KPIStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum KPIAccess {
+  PUBLIC
+  MEMBER
+}
+
+enum KPIValueStatus {
+  PENDING
+  VALIDATED
+  REJECTED
+}
+
+enum SectionType {
+  SLIDE
+  CARD
+  VIDEO
+}
+
+// Admin Users
+model Admin {
+  id          String    @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String    @unique
+  password    String
+  role        UserRole
+  status      UserStatus @default(ACTIVE)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// Subscribers (Users)
+model Subscriber {
+  id              String             @id @default(cuid())
+  firstName       String
+  lastName        String
+  email           String             @unique
+  phone           String
+  password        String
+  gender          String?
+  organization    String?
+  position        String?
+  organizationType String?
+  continent       String
+  country         String
+  nationality     String?
+  age             String?
+  isAaeamember   Boolean            @default(false)
+  memberType      String?
+  memberCode      String?
+  website         String?
+  address         String?
+  subscriptionId   Int?
+  status          SubscriptionStatus  @default(PENDING)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+// Subscription Formulas
+model SubscriptionFormula {
+  id            Int      @id @default(autoincrement())
+  nameFr        String
+  nameEn        String
+  descriptionFr  String
+  descriptionEn  String
+  price          Float
+  featuresFr    String
+  featuresEn    String
+  visible        Boolean   @default(true)
+  order          Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Continents
+model Continent {
+  id        Int      @id @default(autoincrement())
+  nameFr    String   @unique
+  nameEn    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  countries Country[]
+}
+
+// Countries
+model Country {
+  id          Int      @id @default(autoincrement())
+  nameFr      String   @unique
+  nameEn      String
+  continentId Int
+  continent   Continent @relation(fields: [continentId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  regions Region[]
+}
+
+// Regions
+model Region {
+  id        Int      @id @default(autoincrement())
+  name      String
+  countryId Int
+  country   Country   @relation(fields: [countryId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Operator Categories
+model OperatorCategory {
+  id        Int      @id @default(autoincrement())
+  nameFr    String
+  nameEn    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  operators Operator[]
+}
+
+// Operators
+model Operator {
+  id           Int              @id @default(autoincrement())
+  code         String           @unique
+  name         String
+  sigle        String?
+  email        String?
+  phone        String?
+  website      String?
+  address      String?
+  categoryId   Int?
+  category     OperatorCategory? @relation(fields: [categoryId], references: [id])
+  isMember     Boolean           @default(false)
+  status       OperatorStatus    @default(ACTIVE)
+  creationDate String?
+  capital      String?
+  personnel    Int?
+  orgType      String?
+  country      String?
+  region       String?
+  city         String?
+  revenue      Float?
+  employees    Int?
+  menEmployees Int?
+  womenEmployees Int?
+  categoryType String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  kpiValues KPIValue[]
+}
+
+// KPI Families
+model KPIFamily {
+  id          Int      @id @default(autoincrement())
+  nameFr      String   @unique
+  nameEn      String
+  descriptionFr String?
+  descriptionEn String?
+  icon        String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  kpis KPI[]
+}
+
+// KPIs
+model KPI {
+  id             Int         @id @default(autoincrement())
+  code           String      @unique
+  nameFr         String
+  nameEn         String?
+  descriptionFr  String
+  descriptionEn  String?
+  calculationFr  String?
+  calculationEn  String?
+  measure        String
+  periodicity    String
+  type           KPIType
+  status         KPIStatus   @default(ACTIVE)
+  access         KPIAccess    @default(MEMBER)
+  familyId       Int
+  family         KPIFamily    @relation(fields: [familyId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  values KPIValue[]
+}
+
+// KPI Values
+model KPIValue {
+  id          Int           @id @default(autoincrement())
+  operatorId  Int
+  operator    Operator      @relation(fields: [operatorId], references: [id])
+  kpiId       Int
+  kpi         KPI           @relation(fields: [kpiId], references: [id])
+  period      String
+  value       Float
+  target      Float?
+  progression String?
+  status      KPIValueStatus @default(PENDING)
+  validatedAt DateTime?
+  rejectedAt  DateTime?
+  validatedBy Int?
+  rejectedBy  Int?
+  comment     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+// Home Slides
+model HomeSlide {
+  id             Int      @id @default(autoincrement())
+  image          String
+  imageEn        String?
+  titleFr        String
+  titleEn        String
+  descriptionFr  String
+  descriptionEn  String
+  active         Boolean  @default(true)
+  order          Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// Home Section Items (Cards/Video)
+model HomeSectionItem {
+  id             Int       @id @default(autoincrement())
+  section        String    // 'first' or 'second'
+  image          String?
+  imageEn        String?
+  titleFr        String
+  titleEn        String
+  descriptionFr  String
+  descriptionEn  String
+  link           String?
+  type           SectionType
+  active         Boolean   @default(true)
+  order          Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
